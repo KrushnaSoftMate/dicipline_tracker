@@ -6,6 +6,7 @@ import * as FS from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
 import * as Intent from 'expo-intent-launcher';
 import { outside } from './Lock';
+import DateTimePicker from '@react-native-community/datetimepicker';
 
 const KEY = 'discipline-documents-v1';
 const DIR = FS.documentDirectory + 'docs/';
@@ -17,6 +18,7 @@ const MAX = 20 * 1024 * 1024;
 export default function Documents() {
   const [docs, setDocs] = useState(null);
   const [image, setImage] = useState(null); // the open picture's record
+  const [dating, setDating] = useState(null);
   const tile = (useWindowDimensions().width - 24 - 12) / 3;
 
   useEffect(() => {
@@ -101,6 +103,16 @@ export default function Documents() {
       {button('Share', share(d))}
       {button('Download', download(d))}
       {button('Delete', remove(d))}
+      {button(d.expiry ? `Expires ${new Date(d.expiry).toLocaleDateString('en-IN')}` : 'Set expiry', () => setDating(d.id))}
+      {dating === d.id && (
+        <DateTimePicker mode="date" value={new Date(d.expiry || Date.now())} onChange={(e, date) => {
+          setDating(null);
+          if (e.type !== 'set' || !date) return;
+          const expiry = date.getTime();
+          run(() => store(docs.map((x) => (x.id === d.id ? { ...x, expiry } : x))), 'Could not save the date')();
+          if (image) setImage({ ...d, expiry });
+        }} />
+      )}
     </View>
   );
 
@@ -161,7 +173,7 @@ const st = StyleSheet.create({
   date: { color: '#666', fontSize: 12 },
   card: { borderWidth: 2, borderColor: '#f0a000', borderRadius: 14, padding: 10, gap: 8, backgroundColor: '#fffdf5' },
   name: { color: NAVY, fontWeight: '700' },
-  actions: { flexDirection: 'row', gap: 8 },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   button: { backgroundColor: NAVY, borderRadius: 8, paddingVertical: 10, paddingHorizontal: 14, alignItems: 'center' },
   buttonText: { color: '#ffd329', fontWeight: '800' },
   empty: { color: NAVY, textAlign: 'center', marginTop: 32 },

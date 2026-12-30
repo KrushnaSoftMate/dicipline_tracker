@@ -1,6 +1,6 @@
 # Discipline Tracker
     npm install
-    npx expo start                              # try it in Expo Go
+    npx expo start                              # try it in the APK; the home screen widget does not work in Expo Go
     npm install -g eas-cli && eas login
     eas build -p android --profile preview      # installable APK
 

@@ -31,7 +31,22 @@
       "@react-native-community/datetimepicker",
       "expo-notifications",
       "expo-local-authentication",
-      "expo-sharing"
+      "expo-sharing",
+      [
+        "react-native-android-widget",
+        {
+          "widgets": [
+            {
+              "name": "Today",
+              "label": "Discipline Today",
+              "description": "Your day and tasks left",
+              "minWidth": "180dp",
+              "minHeight": "110dp",
+              "updatePeriodMillis": 1800000
+            }
+          ]
+        }
+      ]
     ],
     "extra": {
       "eas": {

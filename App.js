@@ -6,7 +6,9 @@ import { StatusBar } from 'expo-status-bar';
 import Reminders from './Reminders';
 import Mala from './Mala';
 import Documents from './Documents';
-import Home from './Home';
+import Today from './Today';
+import Chat from './Chat';
+import { refreshWidget } from './widget';
 import Lock from './Lock';
 import { scheduleMissed } from './missed';
 
@@ -43,7 +45,7 @@ function Tracker() {
   const update = (change) =>
     setData((old) => {
       const next = change(old);
-      AsyncStorage.setItem(KEY, JSON.stringify(next)).catch(() =>
+      AsyncStorage.setItem(KEY, JSON.stringify(next)).then(refreshWidget).catch(() =>
         Alert.alert('Not saved', 'Please free some phone storage and try again.'));
       return next;
     });
@@ -112,7 +114,7 @@ function Tracker() {
 }
 
 export default function App() {
-  const [page, setPage] = useState('Home');
+  const [page, setPage] = useState('Today');
   return (
     <SafeAreaProvider>
       <SafeAreaView style={{ flex: 1, backgroundColor: CREAM }}>
@@ -122,10 +124,11 @@ export default function App() {
           <View style={{ flex: 1, display: page === 'Tracker' ? 'flex' : 'none' }}>
             <Tracker />
           </View>
-          {page === 'Home' && <Home open={setPage} />}
+          {page === 'Today' && <Today open={setPage} />}
           {page === 'Documents' && <Documents />}
+          {page === 'Notes' && <Chat />}
           <View style={st.tabs}>
-            {['Home', 'Tracker', 'Documents'].map((name) => (
+            {['Today', 'Tracker', 'Documents', 'Notes'].map((name) => (
               <Pressable key={name} style={[st.tab, page === name && { backgroundColor: NAVY }]} onPress={() => setPage(name)}
                 accessibilityRole="tab" accessibilityState={{ selected: page === name }}>
                 <Text style={[st.tabText, page === name && { color: '#ffd329' }]}>{name}</Text>
