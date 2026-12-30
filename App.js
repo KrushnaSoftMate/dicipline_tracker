@@ -1,9 +1,13 @@
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Image, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { ActivityIndicator, Alert, AppState, Image, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import Reminders from './Reminders';
+import Mala from './Mala';
+import Documents from './Documents';
+import Lock from './Lock';
+import { scheduleMissed } from './missed';
 
 const KEY = 'discipline-tracker-v1'; // never change this, or saved progress is lost
 const NAVY = '#0f1f4b', CREAM = '#fffaf0';
@@ -24,6 +28,17 @@ function Tracker() {
       .catch(() => setFailed(true)); // do not overwrite data we could not read
   }, []);
 
+  const [wake, setWake] = useState(0);
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (s) => s === 'active' && setWake((n) => n + 1));
+    return () => sub.remove();
+  }, []);
+  const today = new Date().toDateString();
+  const markedToday = !!data && Object.entries(data.markedOn || {}).some(([d, on]) => on === today && data.days[d]);
+  useEffect(() => {
+    if (data) scheduleMissed(markedToday);
+  }, [!!data, markedToday, today, wake]);
+
   const update = (change) =>
     setData((old) => {
       const next = change(old);
@@ -32,7 +47,7 @@ function Tracker() {
       return next;
     });
 
-  const setDay = (d, done) => update((o) => ({ ...o, days: { ...o.days, [d]: done } }));
+  const setDay = (d, done) => update((o) => ({ ...o, days: { ...o.days, [d]: done }, markedOn: { ...o.markedOn, [d]: done ? new Date().toDateString() : null } }));
   const undo = (d) =>
     data.days[d] && Alert.alert(`Unmark day ${d}?`, '', [
       { text: 'Cancel', style: 'cancel' },
@@ -85,6 +100,7 @@ function Tracker() {
         {box('🏆 My Goals', GOALS)}
         {box('⭐ Remember', REMEMBER)}
       </View>
+      <Mala />
       <Reminders />
       <View style={st.footer}>
         <Image source={require('./assets/slogan.png')} style={{ width: width * 0.7, height: (width * 0.7 * 256) / 480 }} />
@@ -95,19 +111,37 @@ function Tracker() {
 }
 
 export default function App() {
+  const [page, setPage] = useState('Tracker');
   return (
     <SafeAreaProvider>
       <SafeAreaView style={{ flex: 1, backgroundColor: CREAM }}>
         <StatusBar style="dark" />
+        <View style={{ flex: 1 }}>
         <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
-          <Tracker />
+          <View style={{ flex: 1, display: page === 'Tracker' ? 'flex' : 'none' }}>
+            <Tracker />
+          </View>
+          {page === 'Documents' && <Documents />}
+          <View style={st.tabs}>
+            {['Tracker', 'Documents'].map((name) => (
+              <Pressable key={name} style={[st.tab, page === name && { backgroundColor: NAVY }]} onPress={() => setPage(name)}
+                accessibilityRole="tab" accessibilityState={{ selected: page === name }}>
+                <Text style={[st.tabText, page === name && { color: '#ffd329' }]}>{name}</Text>
+              </Pressable>
+            ))}
+          </View>
         </KeyboardAvoidingView>
+        <Lock />
+        </View>
       </SafeAreaView>
     </SafeAreaProvider>
   );
 }
 
 const st = StyleSheet.create({
+  tabs: { flexDirection: 'row', borderTopWidth: 2, borderColor: NAVY },
+  tab: { flex: 1, paddingVertical: 14, alignItems: 'center' },
+  tabText: { color: NAVY, fontWeight: '800' },
   msg: { margin: 32, fontSize: 16, color: NAVY },
   count: { textAlign: 'center', fontWeight: '800', color: NAVY, fontSize: 16, marginTop: 8 },
   bar: { height: 8, borderRadius: 4, backgroundColor: '#e8dfc8', margin: 8, overflow: 'hidden' },

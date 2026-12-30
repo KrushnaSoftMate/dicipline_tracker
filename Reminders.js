@@ -20,7 +20,9 @@ async function schedule(list) {
   }
   let perm = await Notifications.getPermissionsAsync();
   if (!perm.granted) perm = await Notifications.requestPermissionsAsync();
-  await Notifications.cancelAllScheduledNotificationsAsync();
+  for (const n of await Notifications.getAllScheduledNotificationsAsync()) {
+    if (!n.identifier.startsWith('missed-')) await Notifications.cancelScheduledNotificationAsync(n.identifier);
+  }
   if (!perm.granted) return false;
   for (const r of list) {
     await Notifications.scheduleNotificationAsync({
