@@ -6,6 +6,7 @@ import { StatusBar } from 'expo-status-bar';
 import Reminders from './Reminders';
 import Mala from './Mala';
 import Documents from './Documents';
+import Home from './Home';
 import Lock from './Lock';
 import { scheduleMissed } from './missed';
 
@@ -111,7 +112,7 @@ function Tracker() {
 }
 
 export default function App() {
-  const [page, setPage] = useState('Tracker');
+  const [page, setPage] = useState('Home');
   return (
     <SafeAreaProvider>
       <SafeAreaView style={{ flex: 1, backgroundColor: CREAM }}>
@@ -121,9 +122,10 @@ export default function App() {
           <View style={{ flex: 1, display: page === 'Tracker' ? 'flex' : 'none' }}>
             <Tracker />
           </View>
+          {page === 'Home' && <Home open={setPage} />}
           {page === 'Documents' && <Documents />}
           <View style={st.tabs}>
-            {['Tracker', 'Documents'].map((name) => (
+            {['Home', 'Tracker', 'Documents'].map((name) => (
               <Pressable key={name} style={[st.tab, page === name && { backgroundColor: NAVY }]} onPress={() => setPage(name)}
                 accessibilityRole="tab" accessibilityState={{ selected: page === name }}>
                 <Text style={[st.tabText, page === name && { color: '#ffd329' }]}>{name}</Text>
